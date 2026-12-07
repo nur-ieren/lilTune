@@ -1,6 +1,13 @@
-// MatsPrefsUnifier.cs
-// 配置場所: Assets/nur_ieren/ 配下(Editorフォルダ不要。全体を #if UNITY_EDITOR で囲んでいます)
-// 対応バージョン: Unity 2022.3.22f1
+// lilTune.cs
+// 配置場所: Assets/nur_ieren/lilTune/ 配下（このフォルダごと配置してください）
+//   Assets/nur_ieren/lilTune/
+//     └─ lilTune.cs                            (このファイル単体で動作します)
+// ※ 旧名 MatsPrefsUnifier から改名。旧 MatsPrefsUnifier.cs が残っていると
+//    メニューが二重に出るので、旧ファイル（と .meta）は削除してください。
+//    ファイル名変更は Unity の Project ウィンドウ上でのリネーム推奨（.meta の GUID を維持するため）。
+//   ※ Assets/Editor/ や Editor フォルダ、asmdef（アセンブリ定義）は不要です。
+//     全体を #if UNITY_EDITOR で囲んでいるため、通常のフォルダに置いてもビルドには影響しません。
+// 対応バージョン: Unity 2022.3.22f1（6000.0.67f1 でも動作する想定）
 //
 // 指定フォルダ内の lilToon マテリアルを検索し、
 // テンプレートマテリアルの「影」「リムシェード」「距離フェード」設定を一括コピーするツールです。
@@ -16,7 +23,7 @@
 //                       レンダラーは対象外（上書きしない）
 //
 // 使い方:
-//   Unityメニュー > nur_ieren > MatsPrefsUnifier
+//   Unityメニュー > nur_ieren > lilTune
 //   ウィンドウ上部の「日本語 / English」で表示言語を切り替えられます（選択は EditorPrefs に保存されます）。
 //
 // [高速化版]
@@ -35,7 +42,8 @@ using UnityEngine;
 
 namespace nur_ieren
 {
-    public class MatsPrefsUnifier : EditorWindow
+    // クラス名はファイル名 lilTune.cs と一致させる（EditorWindow のスクリプト紐付けのため）
+    public class lilTune : EditorWindow
     {
         private enum TargetMode
         {
@@ -59,7 +67,9 @@ namespace nur_ieren
         private bool verboseLog = true; // false にすると大量処理時にログ生成コストを削減できる
 
         // --- 表示言語 / Display language ---
-        private const string LangPrefKey = "nur_ieren.MatsPrefsUnifier.English";
+        private const string LangPrefKey = "nur_ieren.lilTune.English";
+        // 旧名 MatsPrefsUnifier 時代のキー。改名で言語設定が初期化されないよう移行する
+        private const string LegacyLangPrefKey = "nur_ieren.MatsPrefsUnifier.English";
         private bool isEnglish;
 
         // GameObject指定モードで「EditorOnly 配下」として除外したレンダラー数（ログ表示用）
@@ -86,16 +96,30 @@ namespace nur_ieren
             public Vector2 texScale;
         }
 
-        [MenuItem("nur_ieren/MatsPrefsUnifier")]
+        [MenuItem("nur_ieren/lilTune")]
         private static void ShowWindow()
         {
-            var window = GetWindow<MatsPrefsUnifier>("MatsPrefsUnifier");
+            var window = GetWindow<lilTune>("lilTune");
             window.minSize = new Vector2(440, 420);
         }
 
         private void OnEnable()
         {
-            isEnglish = EditorPrefs.GetBool(LangPrefKey, false);
+            if (EditorPrefs.HasKey(LangPrefKey))
+            {
+                isEnglish = EditorPrefs.GetBool(LangPrefKey, false);
+            }
+            else if (EditorPrefs.HasKey(LegacyLangPrefKey))
+            {
+                // 旧キーから移行して、旧キーは消す
+                isEnglish = EditorPrefs.GetBool(LegacyLangPrefKey, false);
+                EditorPrefs.SetBool(LangPrefKey, isEnglish);
+                EditorPrefs.DeleteKey(LegacyLangPrefKey);
+            }
+            else
+            {
+                isEnglish = false;
+            }
         }
 
         // 表示言語に応じた文字列を返す / Returns the string for the current display language
@@ -327,9 +351,9 @@ namespace nur_ieren
                     {
                         // アセット化されていない（保存できない）マテリアルインスタンスは対象から除外
                         Debug.LogWarning(T(
-                            $"[lilToon一括設定] '{renderer.gameObject.name}' の '{mat.name}' は" +
+                            $"[lilTune] '{renderer.gameObject.name}' の '{mat.name}' は" +
                             " アセットとして保存されていないマテリアルのため対象から除外しました。",
-                            $"[MatsPrefsUnifier] '{mat.name}' on '{renderer.gameObject.name}' was excluded" +
+                            $"[lilTune] '{mat.name}' on '{renderer.gameObject.name}' was excluded" +
                             " because it is not saved as an asset (a material instance)."));
                         continue;
                     }
@@ -417,7 +441,7 @@ namespace nur_ieren
                     if (i % 10 == 0 || i == total - 1)
                     {
                         if (EditorUtility.DisplayCancelableProgressBar(
-                            T("lilToon 一括処理中...", "Processing lilToon materials..."),
+                            T("lilTune 処理中...", "lilTune: processing..."),
                             T($"{i + 1} / {total} 件処理中", $"Processing {i + 1} / {total}"),
                             (float)i / total))
                         {
@@ -429,7 +453,7 @@ namespace nur_ieren
                     var mat = mats[i];
                     if (mat == templateMaterial) { skipCount++; continue; }
 
-                    Undo.RecordObject(mat, "lilToon Shadow/Rim Batch Copy");
+                    Undo.RecordObject(mat, "lilTune: Copy lilToon Shadow/Rim Settings");
 
                     int copiedProps = ApplyCachedProps(mat, cachedProps);
 
