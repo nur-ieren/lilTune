@@ -98,7 +98,7 @@ namespace nur_ieren
             public Vector2 texScale;
         }
 
-        [MenuItem("nur_ieren/lilTune")]
+        [MenuItem("nur_ieren/lilTune", false, 1110)]
         private static void ShowWindow()
         {
             var window = GetWindow<lilTune>("lilTune");
