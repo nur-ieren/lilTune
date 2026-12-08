@@ -1,4 +1,4 @@
-# MatsPrefsUnifier
+# lilTune
 
 [English](README.md)
 
@@ -6,7 +6,7 @@ Unity Editor上で、lilToonマテリアルの選択した設定を一括コピ�
 
 ## コンセプト
 
-MatsPrefsUnifierは、アバター制作におけるマテリアル設定の繰り返し作業を簡略化するために開発されました。
+lilTuneは、アバター制作におけるマテリアル設定の繰り返し作業を簡略化するために開発されました。
 
 複数のマテリアルを使用するアバターでは、影・リムライト・距離フェードなどの設定をマテリアルごとに手動で調整する必要があり、時間がかかることがあります。
 
@@ -15,7 +15,7 @@ MatsPrefsUnifierは、アバター制作におけるマテリアル設定の繰�
 ## 概要
 
 - **Unityバージョン：** 2022.3.22f1
-- **メニュー：** `nur_ieren > MatsPrefsUnifier`
+- **メニュー：** `nur_ieren > lilTune`
 
 ## 機能
 
@@ -34,7 +34,7 @@ MatsPrefsUnifierは、アバター制作におけるマテリアル設定の繰�
 
 ## 使い方
 
-1. `nur_ieren > MatsPrefsUnifier` を開きます。
+1. `nur_ieren > lilTune` を開きます。
 2. フォルダ指定またはGameObject指定のいずれかを選択します。
 3. 対象となるフォルダまたはGameObjectを指定します。
 4. フォルダ指定の場合、サブフォルダも検索対象に含めるか選択します。
