@@ -14,7 +14,7 @@ This tool lets you select a template material and copy the settings you need to 
 
 ## Overview
 
-- **Unity Version:** 2022.3.22f1 (also expected to work on 6000.0.67f1)
+- **Unity Version:** 6000.0.67f1
 - **Menu:** `nur_ieren > lilTune`
 - **Display Languages:** Japanese / English
 
@@ -57,8 +57,8 @@ You can switch the interface language between Japanese and English using the too
 
 - The template material is used as the source and is skipped during batch processing. The preview list includes the template material, so the number of materials actually updated is one less when the template is among the targets.
 - Only the selected categories of shader properties are copied.
-- Properties that do not exist on a target material are skipped. Shader properties of unsupported types (such as Int) are also skipped.
-- When keyword synchronization is enabled, unrelated shader keywords are preserved. In the current version, keywords related to shadow, rim shade, and distance fade are synchronized as a group, regardless of which property categories are selected.
+- Properties that do not exist on a target material are skipped. Color, Vector, Float, Range, Int, and Texture properties are copied.
+- When keyword synchronization is enabled, only keywords related to the selected categories (shadow, rim shade, distance fade) are synchronized to the template's ON/OFF states. Keywords for unselected categories and unrelated keywords are preserved.
 - In GameObject mode, only materials assigned to MeshRenderers and SkinnedMeshRenderers are collected.
 - In GameObject mode, renderers on objects tagged `EditorOnly` and their descendants are excluded.
 - Unsaved material instances are excluded from GameObject-based processing.

@@ -7,7 +7,7 @@
 //    ファイル名変更は Unity の Project ウィンドウ上でのリネーム推奨（.meta の GUID を維持するため）。
 //   ※ Assets/Editor/ や Editor フォルダ、asmdef（アセンブリ定義）は不要です。
 //     全体を #if UNITY_EDITOR で囲んでいるため、通常のフォルダに置いてもビルドには影響しません。
-// 対応バージョン: Unity 2022.3.22f1（6000.0.67f1 でも動作する想定）
+// 対応バージョン: Unity 6000.0.67f1
 //
 // 指定フォルダ内の lilToon マテリアルを検索し、
 // テンプレートマテリアルの「影」「リムシェード」「距離フェード」設定を一括コピーするツールです。
@@ -39,6 +39,7 @@ using System.Collections.Generic;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace nur_ieren
 {
@@ -86,11 +87,12 @@ namespace nur_ieren
         private struct CachedProp
         {
             public int id;
-            public string name; // HasProperty(int)が使えないUnityバージョン用のフォールバックにも利用
-            public ShaderUtil.ShaderPropertyType type;
+            public string name;
+            public ShaderPropertyType type;
             public Color colorVal;
             public Vector4 vectorVal;
             public float floatVal;
+            public int intVal;
             public Texture texVal;
             public Vector2 texOffset;
             public Vector2 texScale;
@@ -417,14 +419,10 @@ namespace nur_ieren
 
             List<CachedProp> cachedProps = BuildCachedProps(templateMaterial, copyShadow, copyRim, copyDistanceFade);
 
-            HashSet<string> relevantSrcKeywords = null;
+            HashSet<string> templateKeywordNames = null;
             if (copyKeywords)
             {
-                relevantSrcKeywords = new HashSet<string>();
-                foreach (var kw in templateMaterial.shaderKeywords)
-                {
-                    if (IsRelevantKeyword(kw)) relevantSrcKeywords.Add(kw);
-                }
+                templateKeywordNames = BuildTemplateKeywordSet(templateMaterial);
             }
 
             int successCount = 0;
@@ -459,7 +457,7 @@ namespace nur_ieren
 
                     if (copyKeywords)
                     {
-                        CopyKeywords(mat, relevantSrcKeywords);
+                        CopyKeywords(mat, templateKeywordNames);
                     }
 
                     EditorUtility.SetDirty(mat);
@@ -502,11 +500,11 @@ namespace nur_ieren
         {
             var list = new List<CachedProp>();
             Shader shader = src.shader;
-            int propCount = ShaderUtil.GetPropertyCount(shader);
+            int propCount = shader.GetPropertyCount();
 
             for (int i = 0; i < propCount; i++)
             {
-                string propName = ShaderUtil.GetPropertyName(shader, i);
+                string propName = shader.GetPropertyName(i);
 
                 bool match =
                     (includeShadow && StartsWithAny(propName, ShadowPrefixes)) ||
@@ -514,7 +512,7 @@ namespace nur_ieren
                     (includeDistanceFade && StartsWithAny(propName, DistanceFadePrefixes));
                 if (!match) continue;
 
-                var type = ShaderUtil.GetPropertyType(shader, i);
+                var type = shader.GetPropertyType(i);
                 var cached = new CachedProp
                 {
                     id = Shader.PropertyToID(propName),
@@ -524,17 +522,20 @@ namespace nur_ieren
 
                 switch (type)
                 {
-                    case ShaderUtil.ShaderPropertyType.Color:
+                    case ShaderPropertyType.Color:
                         cached.colorVal = src.GetColor(cached.id);
                         break;
-                    case ShaderUtil.ShaderPropertyType.Vector:
+                    case ShaderPropertyType.Vector:
                         cached.vectorVal = src.GetVector(cached.id);
                         break;
-                    case ShaderUtil.ShaderPropertyType.Float:
-                    case ShaderUtil.ShaderPropertyType.Range:
+                    case ShaderPropertyType.Float:
+                    case ShaderPropertyType.Range:
                         cached.floatVal = src.GetFloat(cached.id);
                         break;
-                    case ShaderUtil.ShaderPropertyType.TexEnv:
+                    case ShaderPropertyType.Int:
+                        cached.intVal = src.GetInteger(cached.id);
+                        break;
+                    case ShaderPropertyType.Texture:
                         cached.texVal = src.GetTexture(cached.id);
                         cached.texOffset = src.GetTextureOffset(cached.id);
                         cached.texScale = src.GetTextureScale(cached.id);
@@ -572,17 +573,20 @@ namespace nur_ieren
 
                 switch (p.type)
                 {
-                    case ShaderUtil.ShaderPropertyType.Color:
+                    case ShaderPropertyType.Color:
                         dst.SetColor(p.id, p.colorVal);
                         break;
-                    case ShaderUtil.ShaderPropertyType.Vector:
+                    case ShaderPropertyType.Vector:
                         dst.SetVector(p.id, p.vectorVal);
                         break;
-                    case ShaderUtil.ShaderPropertyType.Float:
-                    case ShaderUtil.ShaderPropertyType.Range:
+                    case ShaderPropertyType.Float:
+                    case ShaderPropertyType.Range:
                         dst.SetFloat(p.id, p.floatVal);
                         break;
-                    case ShaderUtil.ShaderPropertyType.TexEnv:
+                    case ShaderPropertyType.Int:
+                        dst.SetInteger(p.id, p.intVal);
+                        break;
+                    case ShaderPropertyType.Texture:
                         dst.SetTexture(p.id, p.texVal);
                         dst.SetTextureOffset(p.id, p.texOffset);
                         dst.SetTextureScale(p.id, p.texScale);
@@ -595,27 +599,61 @@ namespace nur_ieren
             return copied;
         }
 
-        private static bool IsRelevantKeyword(string kw)
+        private enum KeywordCategory
         {
-            return kw.Contains("SHADOW") || kw.Contains("RIM") || kw.Contains("DISTANCEFADE") || kw.Contains("DISTANCE_FADE");
+            None,
+            Shadow,
+            Rim,
+            DistanceFade,
         }
 
-        private static void CopyKeywords(Material dst, HashSet<string> relevantSrcKeywords)
+        // キーワード名からカテゴリを判定する。複数に一致する場合は影→リム→距離フェードの順に優先する
+        private static KeywordCategory GetKeywordCategory(string keywordName)
         {
-            var current = dst.shaderKeywords;
-            var newKeywords = new List<string>(current.Length + relevantSrcKeywords.Count);
+            if (string.IsNullOrEmpty(keywordName)) return KeywordCategory.None;
+            if (keywordName.Contains("SHADOW", System.StringComparison.OrdinalIgnoreCase)) return KeywordCategory.Shadow;
+            if (keywordName.Contains("RIM", System.StringComparison.OrdinalIgnoreCase)) return KeywordCategory.Rim;
+            if (keywordName.Contains("DISTANCEFADE", System.StringComparison.OrdinalIgnoreCase) ||
+                keywordName.Contains("DISTANCE_FADE", System.StringComparison.OrdinalIgnoreCase)) return KeywordCategory.DistanceFade;
+            return KeywordCategory.None;
+        }
 
-            // 既存キーワードのうち、SHADOW/RIM関連以外はそのまま残す
-            for (int i = 0; i < current.Length; i++)
+        private bool IsKeywordCategorySelected(KeywordCategory category)
+        {
+            switch (category)
             {
-                if (!IsRelevantKeyword(current[i]))
+                case KeywordCategory.Shadow: return copyShadow;
+                case KeywordCategory.Rim: return copyRim;
+                case KeywordCategory.DistanceFade: return copyDistanceFade;
+                default: return false;
+            }
+        }
+
+        // テンプレートで有効なキーワードのうち、選択中カテゴリのものを集める
+        private HashSet<string> BuildTemplateKeywordSet(Material src)
+        {
+            var result = new HashSet<string>();
+            foreach (LocalKeyword keyword in src.enabledKeywords)
+            {
+                if (IsKeywordCategorySelected(GetKeywordCategory(keyword.name)))
                 {
-                    newKeywords.Add(current[i]);
+                    result.Add(keyword.name);
                 }
             }
-            newKeywords.AddRange(relevantSrcKeywords);
+            return result;
+        }
 
-            dst.shaderKeywords = newKeywords.ToArray();
+        // 選択中カテゴリのキーワードだけをテンプレートのON/OFFに合わせる。
+        // 未選択カテゴリと無関係なキーワードには触れない。
+        private void CopyKeywords(Material dst, HashSet<string> templateKeywordNames)
+        {
+            if (dst.shader == null) return;
+
+            foreach (LocalKeyword keyword in dst.shader.keywordSpace.keywords)
+            {
+                if (!IsKeywordCategorySelected(GetKeywordCategory(keyword.name))) continue;
+                dst.SetKeyword(keyword, templateKeywordNames.Contains(keyword.name));
+            }
         }
     }
 }
