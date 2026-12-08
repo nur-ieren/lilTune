@@ -1,4 +1,4 @@
-# MatsPrefsUnifier
+# lilTune
 
 [日本語](README.ja.md)
 
@@ -6,7 +6,7 @@ A Unity Editor tool for batch-copying selected lilToon material settings.
 
 ## Concept
 
-MatsPrefsUnifier was created to simplify repetitive material configuration when working with avatars.
+lilTune was created to simplify repetitive material configuration when working with avatars.
 
 When an avatar uses multiple materials, manually adjusting shadow, rim shading, and distance fade settings across each material can be time-consuming.
 
@@ -15,7 +15,7 @@ This tool lets you select a template material and copy the settings you need to 
 ## Overview
 
 - **Unity Version:** 2022.3.22f1
-- **Menu:** `nur_ieren > MatsPrefsUnifier`
+- **Menu:** `nur_ieren > lilTune`
 
 ## Features
 
@@ -34,7 +34,7 @@ This tool lets you select a template material and copy the settings you need to 
 
 ## How to use
 
-1. Open `nur_ieren > MatsPrefsUnifier`.
+1. Open `nur_ieren > lilTune`.
 2. Choose either folder-based selection or GameObject-based selection.
 3. Specify the target folder or GameObject.
 4. If using a folder, choose whether to include subfolders.
