@@ -4,66 +4,39 @@
 
 A Unity Editor tool for batch-copying selected lilToon material settings.
 
-## Concept
-
-lilTune was created to simplify repetitive material configuration when working with avatars.
-
-When an avatar uses multiple materials, manually adjusting shadow, rim shade, and distance fade settings across each material can be time-consuming.
-
-This tool lets you select a template material and copy the settings you need to multiple target materials in one operation.
-
 ## Overview
 
 - **Unity Version:** 6000.0.67f1
 - **Menu:** `nur_ieren > lilTune`
-- **Display Languages:** Japanese / English
 
 ## Features
 
-- **Multiple Target Selection Methods** — Find materials by specifying a folder or a GameObject hierarchy.
-- **Recursive Folder Search** — Optionally include materials in subfolders.
-- **GameObject Hierarchy Search** — Collect materials assigned to MeshRenderers and SkinnedMeshRenderers, with an option to include inactive objects.
-- **lilToon Family Support** — Recognizes lilToon materials and supported derived shaders, including Uzumore Shader.
-- **Shadow Settings** — Copies matching shadow-related shader properties.
-- **Rim Shade Settings** — Copies matching rim shade shader properties.
-- **Distance Fade Settings** — Copies matching distance fade shader properties.
-- **Keyword Synchronization** — Optionally synchronizes related shader keywords while preserving unrelated keywords.
-- **Preview** — Lists the materials found before applying changes.
-- **Progress and Cancellation** — Displays a progress bar during batch processing and allows the operation to be canceled.
-- **Detailed Logs** — Reports the materials processed and the results of the operation. This per-material log can be turned off with the verbose log option.
-- **Undo Support** — Records material changes for Unity's Undo system.
-- **Bilingual Interface** — Switches between Japanese and English, with the selected language saved in EditorPrefs.
+- **Search target materials** — Collects materials from a folder or a GameObject hierarchy.
+- **lilToon-family shader support** — Recognizes lilToon materials and derived shaders.
+- **Batch settings copy** — Copies shadow, rim shade, distance fade settings, and related shader keywords.
+- **Preview and batch processing** — Lists target materials and displays progress with cancellation support.
 
 ## How to use
 
-1. Open `nur_ieren > lilTune`.
-2. Choose either folder-based selection or GameObject-based selection.
-3. Specify the target folder or GameObject.
-4. If using a folder, choose whether to include subfolders.
-5. If using a GameObject, choose whether to include inactive renderers.
-6. Assign a template material that uses a supported lilToon-family shader.
-7. Select the settings to copy:
+1. Copy the files in this repository to `Assets/nur_ieren/lilTune` in your Unity project.
+2. Open `nur_ieren > lilTune`.
+3. Choose folder-based or GameObject-based selection, then specify the target folder or GameObject.
+4. Specify a template material that uses a supported lilToon-family shader.
+5. Select the settings to copy:
    - Shadow
    - Rim Shade
    - Distance Fade
-   - Related ON/OFF shader keywords
-8. Optionally turn off the verbose log if there are many materials.
-9. Click `Preview (check target materials)` to review the materials that will be processed.
-10. Click `Run Batch Overwrite` and confirm the operation.
-
-You can switch the interface language between Japanese and English using the toolbar at the top of the window.
+   - Related shader keyword ON/OFF states
+6. Click `Preview` to review the target materials.
+7. Click `Run Batch Overwrite` and confirm the operation.
 
 ### Important notes
 
-- The template material is used as the source and is skipped during batch processing. The preview list includes the template material, so the number of materials actually updated is one less when the template is among the targets.
+- The template material is used as the source and is excluded from batch processing.
 - Only the selected categories of shader properties are copied.
 - Properties that do not exist on a target material are skipped. Color, Vector, Float, Range, Int, and Texture properties are copied.
-- When keyword synchronization is enabled, only keywords related to the selected categories (shadow, rim shade, distance fade) are synchronized to the template's ON/OFF states. Keywords for unselected categories and unrelated keywords are preserved.
 - In GameObject mode, only materials assigned to MeshRenderers and SkinnedMeshRenderers are collected.
 - In GameObject mode, renderers on objects tagged `EditorOnly` and their descendants are excluded.
-- Unsaved material instances are excluded from GameObject-based processing.
-- Canceling an operation stops further processing, but materials already updated remain changed.
-- Back up your project before running a large batch operation.
 
 ## Author
 
