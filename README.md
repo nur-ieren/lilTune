@@ -23,11 +23,11 @@ A Unity Editor tool for batch-copying selected lilToon material settings.
 3. Choose folder-based or GameObject-based selection, then specify the target folder or GameObject.
 4. Specify a template material that uses a supported lilToon-family shader.
 5. Select the settings to copy:
-6. Click `Preview` to review the target materials.
    - `Shadow settings`
    - `Rim Shade settings`
    - `Distance Fade settings`
    - `Also sync related ON/OFF keywords`
+6. Click `Preview` to review the target materials.
 7. Click `Run Batch Overwrite` and confirm the operation.
 
 ### Important notes
