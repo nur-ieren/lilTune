@@ -215,9 +215,9 @@ namespace nur_ieren
                     if (EditorUtility.DisplayDialog(
                         T("確認", "Confirm"),
                         T("対象の lilToon マテリアルの影・リム・距離フェード設定を上書きします。\n" +
-                          "Ctrl+Z (Undo) で戻せますが、念のためプロジェクトのバックアップを推奨します。\n\n実行しますか？",
+                          "Ctrl+Z (Undo) 1回で全件戻せますが、念のためプロジェクトのバックアップを推奨します。\n\n実行しますか？",
                           "This will overwrite the shadow / rim / distance fade settings of the target lilToon-family materials.\n" +
-                          "You can undo with Ctrl+Z, but backing up your project first is recommended.\n\nProceed?"),
+                          "You can undo the whole batch with a single Ctrl+Z, but backing up your project first is recommended.\n\nProceed?"),
                         T("実行する", "Run"), T("キャンセル", "Cancel")))
                     {
                         Execute();
@@ -430,6 +430,12 @@ namespace nur_ieren
             int total = mats.Count;
             bool canceled = false;
 
+            // 一括上書き全体を1回のUndo（Ctrl+Z）で戻せるよう、操作を1つのグループにまとめる。
+            // キャンセル時も、処理済み分がこのグループで1回で戻る。
+            Undo.IncrementCurrentGroup();
+            Undo.SetCurrentGroupName("lilTune: Copy lilToon Shadow/Rim Settings");
+            int undoGroup = Undo.GetCurrentGroup();
+
             AssetDatabase.StartAssetEditing();
             try
             {
@@ -476,6 +482,7 @@ namespace nur_ieren
             {
                 AssetDatabase.StopAssetEditing();
                 EditorUtility.ClearProgressBar();
+                Undo.CollapseUndoOperations(undoGroup);
             }
 
             // 新規/削除アセットは無いので Refresh() は不要。SaveAssets のみで十分。
